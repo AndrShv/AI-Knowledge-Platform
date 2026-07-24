@@ -3,25 +3,25 @@ version: "3.8"
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: kb_postgres
+    container_name: postgres
     restart: always
     environment:
-      POSTGRES_USER: kb_user
-      POSTGRES_PASSWORD: kb_password
-      POSTGRES_DB: kb_db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: 1111
+      POSTGRES_DB: ai-knowledge-base
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kb_user -d kb_db"]
+      test: ["CMD-SHELL", "pg_isready -U root -d ai-knowledge-base"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: kb_redis
+    container_name: redis
     restart: always
     ports:
       - "6379:6379"
@@ -33,7 +33,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: kb_rabbitmq
+    container_name: rabbitmq
     restart: always
     environment:
       RABBITMQ_DEFAULT_USER: kb_user
@@ -49,7 +49,7 @@ services:
 
   minio:
     image: minio/minio:latest
-    container_name: kb_minio
+    container_name: miniO
     restart: always
     command: server /data --console-address ":9001"
     environment:

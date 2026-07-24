@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from jwt.exceptions import InvalidTokenError
 
 
+#docker exec -it postgres psql -U root -d ai-knowledge-base
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file="proprts.env",
@@ -15,14 +16,14 @@ class Settings(BaseSettings):
 
     # App
     PROJECT_NAME: str = "AI Knowledge Base"
-    DEBUG: bool = True
+    DEBUG: bool = False
 
     # PostgreSQL
     POSTGRES_USER: str = "root"
     POSTGRES_PASSWORD: str = "1111"
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str = "kb_db"
+    POSTGRES_DB: str = "ai-knowledge-base"
 
     @property
     def database_url(self) -> str:

@@ -1,0 +1,17 @@
+# Виртуальное окружение
+.venv/
+venv/
+ENV/
+
+# Кэш Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Настройки IDE (PyCharm / VS Code)
+.idea/
+.vscode/
+
+# Переменные окружения с секретами
+.env

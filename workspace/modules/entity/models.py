@@ -30,7 +30,7 @@ class Workplace(Base):
                 primary_key=True,
                 default=lambda:
                 str(uuid.uuid4()))
-    user_id = Column(String,
+    user_id = Column(UUID(as_uuid=True),
                      ForeignKey("users.id", ondelete="CASCADE"),
                      nullable=False)
     name = Column(String, nullable=False)

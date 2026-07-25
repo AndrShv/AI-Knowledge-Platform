@@ -11,10 +11,9 @@ from modules.dto.user_info import InfoResponse, UpdateUserRequest, UpdateUserRes
 from modules.dto.login import LoginResponse, LoginRequest
 from modules.dto.register import RegisterRequest, RegisterResponse
 from modules.entity.models import DBUser
-from modules.enums import roles
-from modules.helpers.user_info import get_current_user
+from modules.enums import enums
+from modules.helpers.get_current_user import get_current_user
 from modules.repository.user_repository import UserRepository
-
 
 def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
     return UserRepository(db)
@@ -81,7 +80,7 @@ def register(data: RegisterRequest, user_repo: UserRepository = Depends(get_user
                       email=data.email,
                       password=hashed_password,
                       name=user_name,
-                      role=roles.Roles.USER.value
+                      role=enums.Roles.USER.value
                       )
     created_user = user_repo.create_user(new_user)
     logger.info("user registered successfully")
@@ -107,7 +106,7 @@ def get_user_by_id(
         user_repo: UserRepository = Depends(get_user_repository)
 ):
     logger.info(f"user_id: {user_id}, requester_id: {current_user.id}")
-    if current_user.role != roles.Roles.ADMIN.value:
+    if current_user.role != enums.Roles.ADMIN.value:
         logger.warning(f"User {current_user.id} tried to access admin endpoint")
         raise insufficient_authorities
 
@@ -136,7 +135,7 @@ def update_user_by_id(user_id: UUID,
     if user is None:
         logger.warning("user not found")
         raise user_not_found_exception
-    if user_id != current_user.id and current_user.role != roles.Roles.ADMIN.value:
+    if user_id != current_user.id and current_user.role != enums.Roles.ADMIN.value:
         logger.warning("User has not enough authorities")
         raise insufficient_authorities
     if request.name is not None:
@@ -148,7 +147,7 @@ def update_user_by_id(user_id: UUID,
     if request.password is not None:
         user.password = hash_password(request.password)
 
-    if request.role is not None and current_user.role == roles.Roles.ADMIN.value:
+    if request.role is not None and current_user.role == enums.Roles.ADMIN.value:
         user.role = request.role
 
     updated_user = user_repo.update_user(user)

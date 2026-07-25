@@ -3,24 +3,25 @@ from pathlib import Path
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
+from dotenv import load_dotenv
 
-# 1. Добавляем в sys.path и корень проекта, и папку workspace
 BASE_DIR = Path(__file__).resolve().parents[1]
 WORKSPACE_DIR = BASE_DIR / "workspace"
 
 for path in (str(BASE_DIR), str(WORKSPACE_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
+load_dotenv(BASE_DIR / ".env")
 
-# 2. Импортируем конфигурацию и базу
 from modules.config.settings import settings
 from modules.config.database import Base
 
-# 3. Импортируем модель (теперь короткий импорт сработает корректно)
 import modules.entity.models
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+
+sync_db_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
+config.set_main_option("sqlalchemy.url", sync_db_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

@@ -1,15 +1,19 @@
+from __future__ import annotations
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from typing import Optional
 import bcrypt
 import jwt
+from jwt.exceptions import InvalidTokenError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from jwt.exceptions import InvalidTokenError
+BASE_DIR = Path(__file__).resolve().parents[3]
+ENV_PATH = BASE_DIR / "proprts.env"
 
 
-#docker exec -it postgres psql -U root -d ai-knowledge-base
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file="proprts.env",
+        env_file=ENV_PATH,
         env_file_encoding="utf-8",
         extra="ignore"
     )
@@ -25,10 +29,18 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int = 5432
     POSTGRES_DB: str = "ai-knowledge-base"
 
+    # Telegram (без Optional = None, чтобы гарантировать загрузку)
+    TG_API_ID: int
+    TG_API_HASH: str
+    TG_SESSION_NAME: str = "ingestion_session"
+
+    # RabbitMQ
+    RABBITMQ_URL: str = "amqp://guest:guest@localhost:5672/"
+
     @property
     def database_url(self) -> str:
         return (
-            f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 
@@ -43,7 +55,7 @@ class Settings(BaseSettings):
     # JWT
     JWT_SECRET: str = "SUPER_SECRET_KEY_CHANGE_IN_PRODUCTION_123456789"
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
 
 settings = Settings()
@@ -69,9 +81,8 @@ def create_access_token(data: dict) -> str:
     return encoded_jwt
 
 
-def decode_access_token(token: str):
+def decode_access_token(token: str) -> Optional[dict]:
     try:
         return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
     except InvalidTokenError:
         return None
-

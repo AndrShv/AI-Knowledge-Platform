@@ -1,0 +1,140 @@
+PulseMind — IT Trend & Code Knowledge Engine
+PulseMind — это асинхронный хаб сбора IT-новостей, релизов и вакансий с AI-обработкой. Система агрегирует контент из Telegram-каналов и RSS, фильтрует спам, извлекает Best Practices / куски кода и строит векторную базу знаний с RAG-поиском.
+
+🛠 Технологический стек
+Language: Python 3.12+ (Asyncio)
+API Framework: FastAPI
+Database & ORM: PostgreSQL + SQLAlchemy 2.0 (Async) + Alembic
+Vector DB: Qdrant / Pgvector
+Message Broker: RabbitMQ
+Telegram Ingestion: Telethon / Pyrogram
+AI & RAG: OpenAI API / HuggingFace, LangChain / LlamaIndex
+
+🏗 Архитектура системы
+                             [ ИСТОЧНИКИ ДАННЫХ ]
+            ┌──────────────────────────┼──────────────────────────┐
+            ▼                          ▼                          ▼
+  [ Telegram IT-каналы ]     [ Tech Blogs / RSS ]     [ GitHub Releases / Docs ]
+            │                          │                          │
+            └──────────────────────────┼──────────────────────────┘
+                                       │ (Async Ingestion)
+                                       ▼
+                     [ Telegram Listener / Async Scrapers ]
+                                       │
+                                       ▼
+                            [ RabbitMQ Event Bus ]
+                       (Очередь: raw_posts_queue)
+                                       │
+                                       ▼
+                       [ Worker 1: AI Analysis & Extraction ]
+                       ├── Categorization (News, Release, Code/Pattern, Job)
+                       ├── Extract Metadata & Tech Tags ([Python, FastAPI, Docker])
+                       └── Extract Code Snippets & Key Takeaways
+                                       │
+                                       ├────────────────────────────────┐
+                                       ▼                                ▼
+                             [ PostgreSQL Database ]            [ Vector DB (Qdrant/Pgvector) ]
+                             ├── Raw Posts & Metadata           ├── Code Snippets Embeddings
+                             ├── Categories & Insights          └── Semantic Concept Index
+                             └── User Preferences & Schedules
+                                       │
+                                       ▼
+                           [ FastAPI RAG & Query Core ]
+         ┌─────────────────────────────┼─────────────────────────────┐
+         ▼                             ▼                             ▼
+  [ Daily Digest Generator ]   [ Smart Code/Tech Search ]     [ Job Hunter Alert Engine ]
+         │                             │                             │
+         └─────────────────────────────┼─────────────────────────────┘
+                                       │
+                                       ▼
+                           [ User Interfaces / Interfaces ]
+                      ┌────────────────┴────────────────┐
+                      ▼                                 ▼
+             [ Telegram Bot UI ]              [ FastAPI Web Dashboard ]
+             (Дайджесты, Поиск,               (Управление источниками,
+              Уведомления)                     Аналитика)
+📋 Дорожная карта разработки
+🚩 Этап 1: Инфраструктура и Схема БД (Фундамент)
+Цель: Подготовить контейнеризацию, БД, брокер сообщений и написать SQLAlchemy 2.0 модели.
+
+Docker Compose:
+
+Запуск PostgreSQL, RabbitMQ (с Management UI) и Qdrant.
+
+База данных и Модели (PostgreSQL + SQLAlchemy 2.0):
+
+sources — источники контента (TG-каналы, RSS, приоритет).
+
+posts — сырые посты (текст, дата, метаданные, ссылка).
+
+post_insights — AI-аналитика (категория, теги ['FastAPI', 'AsyncIO'], пересказ, фрагменты кода).
+
+users / user_preferences — настройки пользователей (время дайджестов, фильтры вакансий).
+
+Миграции Alembic:
+
+Инициализация и автомиграции структуры БД.
+
+🚩 Этап 2: Сбор данных (Ingestion & Queue Layer)
+Цель: Настроить асинхронный захват контента из Telegram и отправку в очередь.
+
+Telegram Listener (Telethon):
+
+Асинхронный прослушиватель каналов в реальном времени.
+
+Извлечение текста, ссылок, форматирования и медиа-метаданных.
+
+Интеграция с RabbitMQ:
+
+Публикация входящих постов в очередь raw_posts_queue.
+
+Гарантированная доставка (manual acknowledgments).
+
+🚩 Этап 3: Фоновая обработка и AI-Пайплайн (Worker Layer)
+Цель: Очистка постов от спама, извлечение IT-знаний и векторизация.
+
+Асинхронный Worker:
+
+Чтение сообщений из raw_posts_queue.
+
+AI-Анализ:
+
+Фильтрация рекламы и классификация: NEWS, RELEASE, CODE_PATTERN, JOB.
+
+Извлечение ключевых технологий, версий и паттернов.
+
+Векторизация & Storage:
+
+Генерация эмбеддингов для выжимок и кода, сохранение в Vector DB.
+
+Сохранение структурированных данных post_insights в PostgreSQL.
+
+🚩 Этап 4: RAG-Движок & Поиск Знаний (FastAPI Core)
+Цель: Бизнес-логика для умного поиска и генерации ответов по базе знаний.
+
+Семантический поиск (/api/v1/search):
+
+Векторный поиск по накопленным постам с фильтрацией по тегам.
+
+RAG Answers (/api/v1/ask):
+
+Генерация ответов на вопросы по коду/трендам с опорой на 3–5 релевантных статей и ссылкой на источник.
+
+Генерация Дайджестов (/api/v1/digest):
+
+Агрегация и дедупликация новостей за 24 часа.
+
+🚩 Этап 5: Telegram-Бот & Интерфейс взаимодействия (User Layer)
+Цель: Удобный интерфейс получения результатов.
+
+Утренний / Вечерний Дайджест:
+
+Автоматическая отправка выжимки новостей по расписанию.
+
+Интерактивный Чат (/ask):
+
+Запросы к личной базе знаний прямо из Telegram.
+
+Job Hunter Alerts:
+
+Мгновенные уведомления о релевантных вакансиях с оценкой сходимости навыков.

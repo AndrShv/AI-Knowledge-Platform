@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr
-from modules.enums.roles import Roles
+from modules.enums.enums import Roles
 
 
 class RegisterRequest(BaseModel):
